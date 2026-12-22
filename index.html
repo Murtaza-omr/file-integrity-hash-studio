@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>استوديو سلامة الملفات وبصمات الهاش | File Integrity &amp; Hash Studio</title>
+<meta name="theme-color" content="#07222b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23ef4444'/%3E%3Cellipse cx='22' cy='28' rx='6' ry='8' fill='%23fff'/%3E%3Cellipse cx='42' cy='28' rx='6' ry='8' fill='%23fff'/%3E%3Ccircle cx='22' cy='30' r='3' fill='%23111827'/%3E%3Ccircle cx='42' cy='30' r='3' fill='%23111827'/%3E%3C/svg%3E">
+<meta name="description" content="حساب بصمات SHA والتحقق من سلامة الملفات محلياً في المتصفح — المبرمج مرتضى / Programmer Mortada">
+<style>
+:root{--bg:#04141a;--bg2:#07222b;--glass:rgba(255,255,255,.06);--glass2:rgba(255,255,255,.10);--border:rgba(94,234,212,.22);--text:#ecfeff;--muted:#a5c8cf;--teal:#2dd4bf;--cyan:#22d3ee;--amber:#fbbf24;--red:#f87171;--green:#34d399;--radius:20px;--shadow:0 18px 50px rgba(0,0,0,.45)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(1000px 600px at 85% -10%,rgba(34,211,238,.22),transparent 60%),radial-gradient(800px 500px at 0% 20%,rgba(45,212,191,.16),transparent 55%),linear-gradient(160deg,var(--bg),var(--bg2) 60%,#031017);color:var(--text);min-height:100vh;line-height:1.6}
+a{color:var(--cyan)}button{font:inherit;cursor:pointer}
+.wrap{max-width:1220px;margin:0 auto;padding:18px 16px 110px}
+.glass{background:linear-gradient(150deg,var(--glass2),var(--glass));border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.rise{animation:rise .6s ease both}.d1{animation-delay:.07s}.d2{animation-delay:.14s}.d3{animation-delay:.21s}
+header.hero{display:flex;gap:20px;align-items:center;padding:24px;margin-bottom:16px;flex-wrap:wrap;position:relative;overflow:hidden}
+header.hero::after{content:"";position:absolute;inset:auto -60px -90px auto;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(45,212,191,.28),transparent 65%);pointer-events:none}
+.hero-visual{flex:0 0 auto;width:128px;height:128px;display:grid;place-items:center}
+.hero-visual svg{width:124px;height:124px;filter:drop-shadow(0 0 18px rgba(45,212,191,.45))}
+@keyframes scan{0%,100%{transform:translateY(-34px);opacity:.25}50%{transform:translateY(34px);opacity:1}}
+.scanline{animation:scan 3.2s ease-in-out infinite}
+@keyframes pulseRing{0%{opacity:.7;transform:scale(.92)}50%{opacity:.2;transform:scale(1.06)}100%{opacity:.7;transform:scale(.92)}}
+.pulse-ring{transform-origin:center;animation:pulseRing 3.2s ease-in-out infinite}
+.hero-text{flex:1 1 320px;min-width:260px}
+h1{margin:0 0 6px;font-size:clamp(1.55rem,4.5vw,2.5rem);line-height:1.25;background:linear-gradient(90deg,#99f6e4,var(--cyan),#a5f3fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+.subtitle{color:var(--muted);margin:0 0 10px;max-width:70ch}
+.credit{font-weight:700;color:#99f6e4}
+.hero-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.field{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted)}
+select,input[type=text],textarea{background:rgba(2,20,27,.72);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font:inherit;min-width:0}
+select:focus,input:focus,textarea:focus{outline:2px solid var(--cyan);outline-offset:1px}
+.btn{background:linear-gradient(135deg,#0d9488,#0891b2);color:#fff;border:0;border-radius:12px;padding:10px 16px;font-weight:700;transition:transform .18s,filter .18s,box-shadow .18s;box-shadow:0 8px 22px rgba(8,145,178,.35)}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.12)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn.ghost{background:rgba(255,255,255,.07);border:1px solid var(--border);color:var(--text);box-shadow:none}
+.btn.warn{background:linear-gradient(135deg,#b45309,#d97706)}
+.btn.small{padding:6px 11px;font-size:.85rem;border-radius:9px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.toggle{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:12px;padding:9px 12px;color:var(--text)}
+section.panel{padding:20px;margin-bottom:16px}
+h2{margin:0 0 4px;font-size:1.3rem;display:flex;align-items:center;gap:10px}
+h2 .ic{width:34px;height:34px;flex:0 0 auto;display:grid;place-items:center;border-radius:11px;background:rgba(45,212,191,.14);border:1px solid var(--border);transition:transform .25s}
+section.panel:hover h2 .ic{transform:rotate(-6deg) scale(1.1)}
+h2 svg{width:20px;height:20px;stroke:var(--teal);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hint{color:var(--muted);margin:0 0 14px;font-size:.93rem}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:rgba(2,20,27,.55);border:1px solid var(--border);border-radius:16px;padding:14px;position:relative;overflow:hidden;transition:transform .2s}
+.kpi:hover{transform:translateY(-3px)}
+.kpi::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(var(--teal),var(--cyan))}
+[dir=rtl] .kpi::before{inset:0 0 0 auto}
+.kpi .label{color:var(--muted);font-size:.82rem;display:flex;gap:6px;align-items:center}
+.kpi .value{font-size:1.65rem;font-weight:800;line-height:1.3;font-variant-numeric:tabular-nums}
+.kpi .sub{color:var(--muted);font-size:.8rem}
+.charts{display:grid;grid-template-columns:1.6fr 1fr;gap:12px}
+.chartbox{background:rgba(2,20,27,.55);border:1px solid var(--border);border-radius:16px;padding:14px;min-height:190px}
+.chartbox h3{margin:0 0 10px;font-size:.98rem;color:#99f6e4}
+.bars{display:flex;align-items:flex-end;gap:8px;height:120px;border-bottom:1px solid var(--border);padding-top:6px;overflow-x:auto}
+.bar-col{flex:1 0 34px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:5px}
+.bar{width:70%;min-height:0;border-radius:7px 7px 0 0;background:linear-gradient(180deg,var(--cyan),#0d9488);transition:height .6s cubic-bezier(.22,1,.36,1);box-shadow:0 0 14px rgba(34,211,238,.35)}
+.bar-col span{font-size:.68rem;color:var(--muted);max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{color:var(--muted);border:1px dashed var(--border);border-radius:14px;padding:18px;text-align:center}
+.donut-wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.legend{font-size:.85rem;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.dropzone{border:2px dashed rgba(45,212,191,.5);border-radius:18px;padding:30px 18px;text-align:center;background:rgba(45,212,191,.05);transition:background .2s,transform .2s,border-color .2s;cursor:pointer}
+.dropzone:hover,.dropzone.drag{background:rgba(45,212,191,.14);border-color:var(--teal);transform:scale(1.01)}
+.dropzone svg{width:52px;height:52px;stroke:var(--teal);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s}
+.dropzone:hover svg{transform:translateY(-4px)}
+textarea{width:100%;min-height:104px;resize:vertical}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-all}
+.hash-out{background:rgba(2,20,27,.7);border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:10px;font-size:.9rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.file-card{background:rgba(2,20,27,.55);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:10px;transition:border-color .2s,transform .2s}
+.file-card:hover{transform:translateY(-2px)}
+.file-card.selected{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan),0 10px 26px rgba(34,211,238,.18)}
+.file-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.file-name{font-weight:800;word-break:break-all;flex:1 1 200px}
+.meta{color:var(--muted);font-size:.85rem;display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:700;border:1px solid var(--border);background:rgba(45,212,191,.12);color:#99f6e4}
+.badge.warnb{background:rgba(251,191,36,.14);color:var(--amber);border-color:rgba(251,191,36,.45)}
+.badge.bad{background:rgba(248,113,113,.14);color:var(--red);border-color:rgba(248,113,113,.45)}
+.badge.good{background:rgba(52,211,153,.14);color:var(--green);border-color:rgba(52,211,153,.45)}
+.verdict{font-size:1.25rem;font-weight:900;padding:14px;border-radius:14px;text-align:center;margin-top:12px;display:none}
+.verdict.match{display:block;background:rgba(52,211,153,.15);border:1px solid var(--green);color:#a7f3d0}
+.verdict.mismatch{display:block;background:rgba(248,113,113,.15);border:1px solid var(--red);color:#fecaca}
+.verdict.invalid{display:block;background:rgba(251,191,36,.14);border:1px solid var(--amber);color:#fde68a}
+.progress{height:10px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;margin-top:10px;display:none}
+.progress>div{height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--cyan));transition:width .2s}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:8px;border-bottom:1px solid rgba(94,234,212,.14);text-align:start;vertical-align:top}
+th{color:#99f6e4}
+.hexdump{background:#02141b;border:1px solid var(--border);border-radius:12px;padding:12px;overflow-x:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.55;white-space:pre;direction:ltr;text-align:left}
+.log{background:rgba(2,20,27,.7);border:1px solid var(--border);border-radius:14px;padding:12px;max-height:240px;overflow:auto;font-size:.88rem}
+.log div{padding:3px 0;border-bottom:1px dashed rgba(94,234,212,.1)}
+.log time{color:var(--cyan);font-family:ui-monospace,monospace;font-size:.8rem}
+.bitgrid{display:grid;grid-template-columns:repeat(32,1fr);gap:2px;margin-top:10px;direction:ltr}
+.bit{aspect-ratio:1;border-radius:2px;background:rgba(52,211,153,.55);transition:transform .15s}
+.bit:hover{transform:scale(1.5)}
+.bit.diff{background:var(--amber);box-shadow:0 0 6px rgba(251,191,36,.6)}
+canvas.hist{width:100%;height:130px;display:block}
+footer{padding:20px;text-align:center;color:var(--muted)}
+footer .contact{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.sabouna-btn{position:fixed;bottom:20px;inset-inline-end:20px;width:64px;height:64px;border-radius:50%;border:0;background:radial-gradient(circle at 32% 28%,#fca5a5,#ef4444 45%,#b91c1c 85%);box-shadow:0 12px 30px rgba(239,68,68,.5),inset -6px -8px 16px rgba(0,0,0,.3);z-index:60;display:grid;place-items:center;transition:transform .2s}
+.sabouna-btn:hover{transform:scale(1.08)}
+.sabouna-btn:active{transform:scale(.95)}
+.eyes{display:flex;gap:11px}
+.eye{width:13px;height:17px;background:#fff;border-radius:50%;position:relative;overflow:hidden}
+.pupil{position:absolute;width:7px;height:7px;background:#111827;border-radius:50%;left:3px;top:5px;transition:transform .08s linear}
+.assistant{position:fixed;bottom:96px;inset-inline-end:20px;width:min(380px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 120px));z-index:61;display:none;flex-direction:column;overflow:hidden}
+.assistant.open{display:flex;animation:rise .3s ease both}
+.assistant header{padding:14px 16px;background:linear-gradient(135deg,rgba(239,68,68,.28),rgba(8,145,178,.25));display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.chat{padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:9px;min-height:200px}
+.msg{padding:9px 12px;border-radius:14px;max-width:88%;font-size:.92rem;white-space:pre-wrap;word-break:break-word}
+.msg.bot{background:rgba(255,255,255,.08);border:1px solid var(--border);align-self:flex-start}
+.msg.user{background:linear-gradient(135deg,#0d9488,#0891b2);color:#fff;align-self:flex-end}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 10px}
+.chip{border:1px solid var(--border);background:rgba(45,212,191,.1);color:#99f6e4;border-radius:999px;padding:5px 11px;font-size:.8rem;transition:transform .15s,background .15s}
+.chip:hover{transform:translateY(-2px);background:rgba(45,212,191,.22)}
+.askrow{display:flex;gap:8px;padding:12px;border-top:1px solid var(--border)}
+.askrow input{flex:1}
+@keyframes dots{0%{opacity:.2}50%{opacity:1}100%{opacity:.2}}
+.thinking{animation:dots 1.1s infinite}
+.notice{border:1px solid rgba(251,191,36,.5);background:rgba(251,191,36,.12);color:#fde68a;border-radius:14px;padding:12px 16px;margin-bottom:16px;display:none}
+@media(max-width:860px){.charts,.grid2{grid-template-columns:1fr}.hero-visual{width:96px;height:96px}.hero-visual svg{width:92px;height:92px}section.panel{padding:16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important;scroll-behavior:auto!important}}
+
+/* fixer pass */
+.btn{background:linear-gradient(135deg,#0f766e,#0369a1)}
+.msg.user{background:linear-gradient(135deg,#0f766e,#0369a1)}
+.hero-text{min-width:min(260px,100%)}
+.chat{flex:1;min-height:0}
+.table-wrap{overflow-x:auto}
+.table-wrap td{word-break:break-word}
+.btn.small,.chip{min-height:40px;display:inline-flex;align-items:center;justify-content:center}
+button:focus-visible,a:focus-visible,.dropzone:focus-visible,.file-card:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.dropzone>*{pointer-events:none}
+.badge.neutral{background:rgba(148,163,184,.16);color:#cbd5e1;border-color:rgba(148,163,184,.5)}
+.sha1-warn{flex-basis:100%;border:1px solid rgba(251,191,36,.55);background:rgba(251,191,36,.13);color:#fde68a;border-radius:12px;padding:9px 13px;font-size:.88rem;display:none}
+.bars{height:150px}
+.bar-wrap{flex:1 1 auto;width:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-height:0}
+.bar-col .bar-value{font-size:.66rem;color:#99f6e4;white-space:nowrap}
+.hist-axis{display:flex;justify-content:space-between;color:var(--muted);font-size:.72rem;direction:ltr}
+.aval-legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:.85rem;margin-top:8px}
+.aval-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
+@media(max-width:640px){header.hero{padding:16px}.wrap{padding:12px 10px 110px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero glass rise">
+  <div class="hero-visual" aria-hidden="true">
+    <svg viewBox="0 0 120 120">
+      <circle class="pulse-ring" cx="60" cy="60" r="52" fill="none" stroke="#2dd4bf" stroke-width="1.5" opacity=".5"/>
+      <g fill="none" stroke="#2dd4bf" stroke-width="3" stroke-linecap="round">
+        <path d="M60 22a38 38 0 0 1 38 38v14"/><path d="M22 60a38 38 0 0 1 12-27"/>
+        <path d="M60 34a26 26 0 0 1 26 26v20"/><path d="M34 60a26 26 0 0 1 8-18"/>
+        <path d="M60 46a14 14 0 0 1 14 14v26"/><path d="M46 60a14 14 0 0 1 5-10"/>
+        <path d="M60 58v34"/><path d="M34 84v-8"/><path d="M86 88v-6"/>
+      </g>
+      <rect class="scanline" x="18" y="58" width="84" height="3" rx="1.5" fill="#22d3ee" opacity=".8"/>
+      <path d="M88 20l14 5v10c0 9-6 15-14 18-8-3-14-9-14-18V25z" fill="rgba(251,191,36,.18)" stroke="#fbbf24" stroke-width="2.5"/>
+      <path d="M81 36l5 5 9-10" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="hero-text">
+    <h1 data-i18n="title"></h1>
+    <p class="subtitle" data-i18n="subtitle"></p>
+    <div class="credit" data-i18n="credit"></div>
+  </div>
+  <div class="hero-controls">
+    <label class="field"><span data-i18n="algorithm"></span>
+      <select id="algoSelect"><option>SHA-1</option><option selected>SHA-256</option><option>SHA-384</option><option>SHA-512</option></select>
+    </label>
+    <button class="toggle" id="caseToggle" type="button" aria-pressed="false"></button>
+    <button class="btn ghost" id="langToggle" type="button">English</button>
+    <div class="sha1-warn" id="sha1Warn" role="alert"></div>
+  </div>
+</header>
+
+<div class="notice" id="cryptoNotice" role="alert"></div>
+
+<section class="panel glass rise d1" aria-label="dashboard">
+  <h2><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span><span data-i18n="dashboard"></span></h2>
+  <p class="hint" data-i18n="dashboardHint"></p>
+  <div class="kpis" id="kpis"></div>
+  <div class="charts">
+    <div class="chartbox"><h3 data-i18n="chartSizes"></h3><div id="sizeChart"></div></div>
+    <div class="chartbox"><h3 data-i18n="chartTypes"></h3><div id="typeChart"></div></div>
+  </div>
+</section>
+
+<section class="panel glass rise d2">
+  <h2><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span><span data-i18n="intake"></span></h2>
+  <p class="hint" data-i18n="intakeHint"></p>
+  <div class="grid2">
+    <div>
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="drop files">
+        <svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6m0 0l-2.5 2.5M12 12l2.5 2.5"/></svg>
+        <div><strong data-i18n="dropHere"></strong></div>
+        <div class="hint" data-i18n="dropSub"></div>
+      </div>
+      <input type="file" id="fileInput" multiple hidden>
+      <div class="progress" id="readProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="reading progress"><div></div></div>
+      <div class="row">
+        <button class="btn ghost small" id="clearFiles" type="button" data-i18n="clearAll"></button>
+      </div>
+      <h3 data-i18n="samples"></h3>
+      <p class="hint" data-i18n="samplesHint"></p>
+      <div class="row" style="margin-top:0">
+        <button class="btn ghost small" id="dlSampleTxt" type="button"></button>
+        <button class="btn ghost small" id="dlSampleCsv" type="button"></button>
+        <button class="btn small" id="addSamples" type="button" data-i18n="addSamples"></button>
+        <button class="btn ghost small" id="loadSampleManifest" type="button" data-i18n="loadSampleManifest"></button>
+      </div>
+    </div>
+    <div>
+      <label class="field"><span data-i18n="textMode"></span>
+        <textarea id="textInput" dir="auto"></textarea>
+      </label>
+      <div class="meta" id="textMeta"></div>
+      <div class="hash-out mono" id="textHashOut" dir="ltr"></div>
+      <div class="row"><button class="btn ghost small" id="copyTextHash" type="button" data-i18n="copyHash"></button></div>
+    </div>
+  </div>
+</section>
+
+<section class="panel glass rise d3">
+  <h2><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"/><circle cx="12" cy="12" r="9"/></svg></span><span data-i18n="filesTitle"></span></h2>
+  <p class="hint" data-i18n="filesHint"></p>
+  <div id="fileList"></div>
+</section>
+
+<div class="grid2">
+<section class="panel glass">
+  <h2><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span data-i18n="verifyTitle"></span></h2>
+  <p class="hint" data-i18n="verifyHint"></p>
+  <label class="field"><span data-i18n="verifyTarget"></span><select id="verifyTarget"></select></label>
+  <label class="field" style="margin-top:10px"><span data-i18n="expectedHash"></span>
+    <input type="text" id="expectedHash" class="mono" dir="ltr" autocomplete="off" spellcheck="false">
+  </label>
+  <div class="meta" id="detectInfo"></div>
+  <div class="row"><button class="btn" id="verifyBtn" type="button" data-i18n="verifyBtn"></button></div>
+  <div class="verdict" id="verdict" role="status"></div>
+</section>
+
+<section class="panel glass">
+  <h2><span class="ic"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></span><span data-i18n="manifestTitle"></span></h2>
+  <p class="hint" data-i18n="manifestHint"></p>
+  <div class="row" style="margin-top:0">
+    <button class="btn" id="exportJson" type="button" data-i18n="exportJson"></button>
+    <button class="btn ghost" id="exportTxt" type="button" data-i18n="exportTxt"></button>
+    <button class="btn ghost" id="importManifestBtn" type="button" data-i18n="importManifest"></button>
+    <input type="file" id="manifestInput" accept=".json,.txt,.sha1,.sha256,.sha384,.sha512" hidden>
+  </div>
+  <div id="manifestResult" style="margin-top:12px"></div>
+</section>
+</div>
+
+<section class="panel glass">
+  <h2><span class="ic"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></span><span data-i18n="dupTitle"></span></h2>
+  <p class="hint" data-i18n="dupHint"></p>
+  <div id="dupResult"></div>
+</section>
+
+<section class="panel glass">
+  <h2><span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6M11 8v6"/></svg></span><span data-i18n="forensicsTitle"></span></h2>
+  <p class="hint" data-i18n="forensicsHint"></p>
+  <div id="forensics"></div>
+</section>
+
+<section class="panel glass">
+  <h2><span class="ic"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg></span><span data-i18n="avalancheTitle"></span></h2>
+  <p class="hint" data-i18n="avalancheHint"></p>
+  <div class="grid2">
+    <label class="field"><span data-i18n="textA"></span><input type="text" id="avalA" dir="auto"></label>
+    <label class="field"><span data-i18n="textB"></span><input type="text" id="avalB" dir="auto"></label>
+  </div>
+  <div id="avalResult" style="margin-top:12px"></div>
+</section>
+
+<section class="panel glass">
+  <h2><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span><span data-i18n="logTitle"></span></h2>
+  <div class="log" id="eventLog"></div>
+</section>
+
+<footer class="glass">
+  <div class="credit" data-i18n="credit"></div>
+  <div data-i18n="footerNote"></div>
+  <div class="contact">
+    <span>Instagram: <a href="https://instagram.com/hd34" target="_blank" rel="noopener">@hd34</a></span>
+    <span><span data-i18n="phone"></span>: <a href="tel:+17633422732" dir="ltr">+17633422732</a></span>
+    <span><span data-i18n="phone"></span>: <a href="tel:+447576061496" dir="ltr">+447576061496</a></span>
+  </div>
+</footer>
+</div>
+
+<button class="sabouna-btn" id="sabounaBtn" type="button" aria-label="صابونة AI" aria-expanded="false" aria-controls="assistant">
+  <span class="eyes"><span class="eye"><span class="pupil"></span></span><span class="eye"><span class="pupil"></span></span></span>
+</button>
+<div class="assistant glass" id="assistant" role="dialog" aria-label="صابونة AI">
+  <header><span>🔴 <span data-i18n="assistantName"></span></span>
+    <button class="btn ghost small" id="assistantClose" type="button" aria-label="close">✕</button></header>
+  <div class="chat" id="chat" role="log" aria-live="polite"></div>
+  <div class="chips" id="chips"></div>
+  <div class="askrow">
+    <input type="text" id="askInput" dir="auto" aria-label="ask Sabouna">
+    <button class="btn" id="askBtn" type="button" data-i18n="send"></button>
+  </div>
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const I18N={
+ar:{title:"استوديو سلامة الملفات وبصمات الهاش",subtitle:"احسب بصمات SHA لأي ملف أو نص، تحقق من سلامته، اكشف التكرارات وافحص بنيته — ملفاتك ونصوصك المحسوبة لا تُرفع أبداً؛ فقط أسئلة صابونة العامة تُرسل إلى خدمة صابونة.",credit:"المبرمج مرتضى / Programmer Mortada",algorithm:"خوارزمية الهاش",upper:"HEX كبير",lower:"hex صغير",dashboard:"لوحة التحكم الحية",dashboardHint:"مؤشرات محسوبة فعلياً من ملفاتك وعمليات التحقق في هذه الجلسة — تبدأ فارغة بصدق وتتحدث مع كل تغيير.",chartSizes:"أحجام الملفات",chartTypes:"أنواع الملفات (حسب الامتداد)",intake:"إدخال الملفات والنص",intakeHint:"اسحب ملفاتك هنا أو اخترها، أو اكتب نصاً لحساب بصمته. القراءة تتم على دفعات مع شريط تقدم للملفات الكبيرة.",dropHere:"اسحب الملفات وأفلتها هنا",dropSub:"أو اضغط للاختيار — يمكن اختيار عدة ملفات",clearAll:"مسح كل الملفات",samples:"ملفات عيّنة مولّدة حقيقياً",samplesHint:"أزرار تولّد ملفات عيّنة حقيقية داخل متصفحك لتنزيلها وتجربتها — ليست نتائج جاهزة. أضف العيّنات أولاً، ثم حمّل مانيفست العيّنات للتحقق منها.",dlTxt:"تنزيل عيّنة نصية .txt",dlCsv:"تنزيل عيّنة CSV",addSamples:"إضافة العيّنات للاستوديو",loadSampleManifest:"تحميل مانيفست العيّنات",textMode:"وضع هاش النص (UTF-8)",copyHash:"نسخ البصمة",filesTitle:"الملفات المحسوبة",filesHint:"اضغط على ملف لتحديده للفحص الجنائي والتحقق. تغيير الخوارزمية يعيد حساب الكل.",verifyTitle:"التحقق من بصمة متوقعة",verifyHint:"الصق البصمة المتوقعة وسيقارنها الاستوديو بالهدف المحدد. تُكتشف الخوارزمية تلقائياً من طول البصمة.",verifyTarget:"هدف التحقق",expectedHash:"البصمة المتوقعة (hex)",verifyBtn:"تحقق الآن",manifestTitle:"المانيفست (قائمة البصمات)",manifestHint:"صدّر قائمة بصمات ملفاتك JSON أو بصيغة sha256sum، أو استورد مانيفست للتحقق من ملفاتك الحالية ضده.",exportJson:"تصدير JSON",exportTxt:"تصدير .txt",importManifest:"استيراد مانيفست",dupTitle:"كشف الملفات المكررة",dupHint:"ملفات لها نفس البصمة ونفس الحجم (بخوارزميات SHA-256/384/512 هذا عملياً يعني تطابقاً بايت-ببايت). يُحسب الحجم المهدر فعلياً.",forensicsTitle:"الفحص الجنائي للملف المحدد",forensicsHint:"نوع حقيقي من البايتات السحرية، إنتروبيا شانون من البايتات الفعلية، عارض Hex، ومدرج تكراري للبايتات.",avalancheTitle:"تجربة تأثير الانهيار (Avalanche)",avalancheHint:"غيّر حرفاً واحداً وشاهد كيف تتغير بصمة SHA-256 بالكامل — نسبة البتات المختلفة محسوبة من البصمتين الحقيقيتين.",textA:"النص الأول",textB:"النص الثاني",logTitle:"سجل الأحداث",footerNote:"ملفاتك ونصوصك المحسوبة لا تُرفع أبداً؛ فقط أسئلة صابونة العامة تُرسل إلى خدمة صابونة.",phone:"هاتف",assistantName:"صابونة AI",send:"إرسال",askPh:"اسأل صابونة عن المشروع…",
+kFiles:"ملفات محسوبة",kBytes:"إجمالي البايتات",kDup:"مكررة / مهدر",kVerif:"تحقق ناجح / فاشل",kSpeed:"سرعة الهاش",kEntropy:"متوسط الإنتروبيا",noData:"لا بيانات بعد — أضف ملفاً لتبدأ المؤشرات الحقيقية.",noFiles:"لا ملفات بعد. اسحب ملفاً أو أضف العيّنات المولّدة.",bytes:"بايت",chars:"حرف",textHashEmpty:"اكتب نصاً وستظهر بصمته هنا فوراً.",textTarget:"نص الإدخال",size:"الحجم",type:"النوع",modified:"آخر تعديل",hashTime:"زمن الحساب",copy:"نسخ",copied:"تم النسخ ✓",remove:"حذف",selected:"محدد",unknownType:"غير معروف",match:"✓ تطابق — البصمة صحيحة، الملف سليم",mismatch:"✗ عدم تطابق — البصمة مختلفة، احذر",invalidHash:"بصمة غير صالحة: يجب أن تكون أحرف hex بطول 40 أو 64 أو 96 أو 128.",detected:"اكتُشفت الخوارزمية من الطول:",noTarget:"أضف ملفاً أو اكتب نصاً أولاً.",dupNone:"لا تكرارات — كل البصمات فريدة حتى الآن.",dupGroup:"مجموعة مكررة",copies:"نسخ",wasted:"مهدر",manifestEmpty:"أضف ملفات أولاً قبل التصدير.",matched:"مطابق",mismatched:"مختلف",missing:"مفقود",extra:"إضافي",manifestSummary:"نتيجة التحقق من المانيفست",manifestBad:"تعذّرت قراءة المانيفست: تأكد أنه JSON صالح أو أسطر بصيغة sha256sum.",realType:"النوع الحقيقي (بايتات سحرية)",declared:"الامتداد المعلن",extMismatch:"⚠ تحذير: الامتداد لا يطابق النوع الحقيقي للملف!",extOk:"الامتداد يطابق النوع الحقيقي.",entropy:"إنتروبيا شانون",entropyNote:"بت/بايت — قرب 8 يعني بيانات مضغوطة/مشفرة أو عشوائية، والقيم المنخفضة تعني نصاً أو بيانات متكررة.",sampleOf:"حُسبت من",ofBytes:"بايت",fullFile:"الملف كاملاً",hexDump:"عارض Hex (512 بايت لكل صفحة)",prev:"السابق",next:"التالي",offset:"الإزاحة",histogram:"المدرج التكراري للبايتات (32 مجموعة)",selectFileFirst:"حدّد ملفاً من القائمة أعلاه لفحصه.",bitsDiff:"من البتات مختلفة",identical:"النصان متطابقان فالبصمتان متطابقتان.",cryptoMissing:"⚠ واجهة WebCrypto غير متاحة: الهاش يتطلب سياقاً آمناً (HTTPS أو localhost). افتح الصفحة عبر رابط آمن.",reading:"جارٍ قراءة",hashed:"تم حساب بصمة",added:"أُضيف ملف",removed:"حُذف ملف",verifiedOk:"تحقق ناجح",verifiedBad:"تحقق فاشل",manifestOut:"تم تصدير مانيفست",manifestIn:"تم استيراد مانيفست والتحقق منه",algoChanged:"تغيّرت الخوارزمية إلى",cleared:"تم مسح كل الملفات",mixedAlgo:"خوارزميات مختلطة",batchStopped:"توقفت إضافة الملف (تغيّرت الحالة أثناء القراءة)",sampleAdded:"أُضيفت ملفات عيّنة مولّدة",tooBig:"ملف ضخم جداً لهذه الجلسة (الحد 512MB) — تم تخطيه بصدق:",errHash:"تعذّر حساب بصمة",hello:"مرحباً! أنا صابونة AI 🔴 اسألني عن الاستوديو: كيف تتحقق من ملف، ما الإنتروبيا، أو عن بياناتك الحالية.",unavailable:"عذراً، خدمة الإجابة العامة غير متاحة حالياً. جرّب سؤالاً عن المشروع نفسه وسأجيبك محلياً.",thinking:"صابونة تفكر",sha1Warn:"⚠ SHA-1 خوارزمية قديمة مكسورة التصادم — للتوافق فقط، لا تعتمد عليها للسلامة. استخدم SHA-256 أو أعلى.",unknownExt:"نوع الملف غير معروف — لا يمكن التحقق من الامتداد.",emptyNote:"ملف فارغ (0 بايت) — لا حكم على الامتداد.",invalidEntry:"غير صالح",manifestTooBig:"المانيفست أكبر من 5MB — رُفض بصدق دون قراءة.",copyFail:"تعذّر النسخ — انسخ يدوياً.",avgEntSub:"متوسط لكل ملف • عيّنة للملفات >32MB",sampled:"عيّنة",avalLegendDiff:"بت مختلف",avalLegendSame:"بت متماثل",histEmpty:"ملف فارغ — لا بايتات لرسم المدرج.",fileCol:"الملف",statusCol:"الحالة",openAssistant:"فتح مساعد صابونة AI",closeAssistant:"إغلاق المساعد",askLabel:"اسأل صابونة AI",dropLabel:"اسحب الملفات هنا أو اضغط للاختيار",progressLabel:"تقدم قراءة الملف",langChanged:"تغيّرت اللغة",caseChanged:"تغيّر حالة أحرف hex",copiedLog:"تم نسخ بصمة",invalidVerifyLog:"محاولة تحقق ببصمة غير صالحة",manifestUnparseable:"مانيفست غير قابل للقراءة",histCounts:"أعداد البايتات لكل قيمة",chips:["ما هذا المشروع؟","كيف أتحقق من ملف؟","ما الإنتروبيا؟","كم ملفاً عندي؟","كيف أستخدم المانيفست؟"]},
+en:{title:"File Integrity & Hash Studio",subtitle:"Compute SHA fingerprints for any file or text, verify integrity, find duplicates and inspect file structure — your files and hashed text are never uploaded; only general Sabouna questions are sent to the Sabouna service.",credit:"المبرمج مرتضى / Programmer Mortada",algorithm:"Hash algorithm",upper:"HEX upper",lower:"hex lower",dashboard:"Live Dashboard",dashboardHint:"Indicators computed for real from your files and verifications this session — honestly empty at first, updating on every change.",chartSizes:"File sizes",chartTypes:"File types (by extension)",intake:"File & text intake",intakeHint:"Drag files here or pick them, or type text to hash it. Large files are read in chunks with a progress bar.",dropHere:"Drag & drop files here",dropSub:"or click to pick — multiple files allowed",clearAll:"Clear all files",samples:"Real generated sample files",samplesHint:"Buttons that generate real sample files in your browser to download and test with — not preloaded results. Add the samples first, then load the sample manifest to verify them.",dlTxt:"Download sample .txt",dlCsv:"Download sample CSV",addSamples:"Add samples to studio",loadSampleManifest:"Load sample manifest",textMode:"Text hashing mode (UTF-8)",copyHash:"Copy hash",filesTitle:"Hashed files",filesHint:"Click a file to select it for forensics and verification. Changing the algorithm recomputes all.",verifyTitle:"Verify against an expected hash",verifyHint:"Paste the expected hash and the studio compares it with the chosen target. The algorithm is auto-detected from hash length.",verifyTarget:"Verification target",expectedHash:"Expected hash (hex)",verifyBtn:"Verify now",manifestTitle:"Manifest (hash list)",manifestHint:"Export your files' hashes as JSON or sha256sum-style text, or import a manifest to verify current files against it.",exportJson:"Export JSON",exportTxt:"Export .txt",importManifest:"Import manifest",dupTitle:"Duplicate detection",dupHint:"Files with identical hash and size (with SHA-256/384/512 this is practically byte-for-byte identical). Wasted space is computed for real.",forensicsTitle:"Forensics of the selected file",forensicsHint:"Real type from magic bytes, Shannon entropy from actual bytes, a hex viewer, and a byte histogram.",avalancheTitle:"Avalanche effect demo",avalancheHint:"Change one character and watch the whole SHA-256 change — the differing-bits percentage is computed from the two real digests.",textA:"First text",textB:"Second text",logTitle:"Event log",footerNote:"Your files and hashed text are never uploaded; only general Sabouna questions are sent to the Sabouna service.",phone:"Phone",assistantName:"Sabouna AI",send:"Send",askPh:"Ask Sabouna about the project…",
+kFiles:"Files hashed",kBytes:"Total bytes hashed",kDup:"Duplicates / wasted",kVerif:"Verifications pass / fail",kSpeed:"Hash throughput",kEntropy:"Average entropy",noData:"No data yet — add a file to start the real indicators.",noFiles:"No files yet. Drop a file or add the generated samples.",bytes:"bytes",chars:"characters",textHashEmpty:"Type some text and its hash appears here instantly.",textTarget:"Input text",size:"Size",type:"Type",modified:"Last modified",hashTime:"Hash time",copy:"Copy",copied:"Copied ✓",remove:"Remove",selected:"Selected",unknownType:"unknown",match:"✓ MATCH — hash is correct, file is intact",mismatch:"✗ MISMATCH — hash differs, be careful",invalidHash:"Invalid hash: must be hex characters of length 40, 64, 96 or 128.",detected:"Algorithm detected from length:",noTarget:"Add a file or type text first.",dupNone:"No duplicates — every hash is unique so far.",dupGroup:"Duplicate group",copies:"copies",wasted:"wasted",manifestEmpty:"Add files before exporting.",matched:"matched",mismatched:"mismatched",missing:"missing",extra:"extra",manifestSummary:"Manifest verification result",manifestBad:"Could not parse the manifest: make sure it is valid JSON or sha256sum-style lines.",realType:"Real type (magic bytes)",declared:"Declared extension",extMismatch:"⚠ Warning: the extension does not match the file's real type!",extOk:"Extension matches the real type.",entropy:"Shannon entropy",entropyNote:"bits/byte — near 8 means compressed/encrypted or random data; low values mean text or repetitive data.",sampleOf:"Computed from",ofBytes:"bytes",fullFile:"the whole file",hexDump:"Hex viewer (512 bytes per page)",prev:"Previous",next:"Next",offset:"Offset",histogram:"Byte histogram (32 buckets)",selectFileFirst:"Select a file from the list above to inspect it.",bitsDiff:"of bits differ",identical:"The texts are identical, so the hashes match.",cryptoMissing:"⚠ WebCrypto is unavailable: hashing requires a secure context (HTTPS or localhost). Open this page over a secure link.",reading:"Reading",hashed:"Hashed",added:"File added",removed:"File removed",verifiedOk:"Verification passed",verifiedBad:"Verification failed",manifestOut:"Manifest exported",manifestIn:"Manifest imported & verified",algoChanged:"Algorithm changed to",cleared:"All files cleared",mixedAlgo:"mixed algorithms",batchStopped:"File add stopped (state changed while reading)",sampleAdded:"Generated sample files added",tooBig:"File too large for this session (512MB limit) — honestly skipped:",errHash:"Could not hash",hello:"Hi! I'm Sabouna AI 🔴 Ask me about the studio: how to verify a file, what entropy means, or about your current data.",unavailable:"Sorry, the general answer service is unavailable right now. Ask about this project and I'll answer locally.",thinking:"Sabouna is thinking",sha1Warn:"⚠ SHA-1 is a legacy, collision-broken algorithm — compatibility only, do not rely on it for integrity. Use SHA-256 or higher.",unknownExt:"File type unknown — cannot verify extension.",emptyNote:"Empty file (0 bytes) — no extension verdict.",invalidEntry:"invalid",manifestTooBig:"Manifest is larger than 5MB — honestly refused without reading.",copyFail:"Copy failed — please copy manually.",avgEntSub:"per-file mean • sample for files >32MB",sampled:"sampled",avalLegendDiff:"differing bit",avalLegendSame:"same bit",histEmpty:"Empty file — no bytes to chart.",fileCol:"File",statusCol:"Status",openAssistant:"Open Sabouna AI assistant",closeAssistant:"Close assistant",askLabel:"Ask Sabouna AI",dropLabel:"Drag files here or click to pick",progressLabel:"File reading progress",langChanged:"Language changed",caseChanged:"Hex case toggled",copiedLog:"Hash copied",invalidVerifyLog:"Invalid-hash verify attempt",manifestUnparseable:"Unparseable manifest",histCounts:"byte counts per value",chips:["What is this project?","How do I verify a file?","What is entropy?","How many files do I have?","How do I use a manifest?"]}
+};
+let lang="ar", algo="SHA-256", upperHex=false;
+const t=()=>I18N[lang];
+const state={files:[],selectedId:null,textHash:"",textBytes:0,pass:0,fail:0,lastVerdict:"",hexOffset:0,seq:0,gen:0,manifestResult:null,verdictState:null};
+const MAX_FILE=512*1024*1024, KEEP_BYTES=32*1024*1024;
+function fmtBytes(n){if(n<1024)return n+" B";const u=["KB","MB","GB","TB","PB"];let v=n,i=-1;while(v>=1024&&i<u.length-1){v/=1024;i++;}let str=v.toFixed(v>=100?0:2).replace(/\.?0+$/,"");if(parseFloat(str)>=1024&&i<u.length-1){v/=1024;i++;str=v.toFixed(2).replace(/\.?0+$/,"");}return str+" "+u[i];}
+function hexOf(buf){const b=new Uint8Array(buf);let s="";for(const x of b)s+=x.toString(16).padStart(2,"0");return s;}
+function dispHash(h){return upperHex?h.toUpperCase():h.toLowerCase();}
+async function digest(algorithm,data){if(!window.crypto||!crypto.subtle)throw new Error(t().cryptoMissing);return hexOf(await crypto.subtle.digest(algorithm,data));}
+function logEvent(msg){const el=document.createElement("div");const time=document.createElement("time");time.textContent=new Date().toLocaleTimeString(lang==="ar"?"ar-EG":"en-GB");el.append(time,document.createTextNode("  "+msg));$("eventLog").prepend(el);while($("eventLog").children.length>200)$("eventLog").lastElementChild.remove();}
+function download(name,content,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type:type||"application/octet-stream"}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},400);}
+const locale=()=>lang==="ar"?"ar-EG":"en-GB";
+function extOf(name){const n=String(name).trim();const i=n.lastIndexOf(".");if(i<=0)return "";return n.slice(i+1).toLowerCase().trim();}
+function baseName(name){const n=String(name).replace(/\\/g,"/");const parts=n.split("/").filter(x=>x&&x!==".");return parts.length?parts[parts.length-1]:String(name);}
+function normalizeAlgo(a){if(!a)return null;const k=String(a).toUpperCase().replace(/[-_\s]/g,"");return{"SHA1":"SHA-1","SHA256":"SHA-256","SHA384":"SHA-384","SHA512":"SHA-512"}[k]||null;}
+async function copyText(text,btn,restore){
+  let ok=false;
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);ok=true;}}catch(e){ok=false;}
+  if(!ok){try{const ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";document.body.append(ta);ta.select();ok=document.execCommand("copy");ta.remove();}catch(e){ok=false;}}
+  if(btn){btn.textContent=ok?t().copied:t().copyFail;setTimeout(()=>{btn.textContent=restore;},1400);}
+  logEvent(ok?t().copiedLog:t().copyFail);
+  return ok;
+}
+function renderCryptoNotice(){const n=$("cryptoNotice");if(!window.crypto||!crypto.subtle){n.style.display="block";n.textContent=t().cryptoMissing;}else n.style.display="none";}
+function updateSha1Warn(){const w=$("sha1Warn");w.textContent=t().sha1Warn;w.style.display=algo==="SHA-1"?"block":"none";}
+function clearVerdict(){state.verdictState=null;const v=$("verdict");v.className="verdict";v.textContent="";}
+function renderVerdict(){const v=$("verdict"),st=state.verdictState;if(!st){v.className="verdict";v.textContent="";return;}
+  if(st.kind==="invalid"){v.className="verdict invalid";v.textContent=(st.msgKey?t()[st.msgKey]:st.msg)+(st.detail?": "+st.detail:"");}
+  else{v.className="verdict "+(st.ok?"match":"mismatch");v.textContent=(st.ok?t().match:t().mismatch)+" ("+st.detected+")";}}
+function updateDetect(){const h=cleanHash($("expectedHash").value);
+  $("detectInfo").textContent=ALGO_BY_LEN[h.length]&&/^[0-9a-f]+$/.test(h)?t().detected+" "+ALGO_BY_LEN[h.length]:"";}
+async function readChunked(file,onProgress){
+  if(!file.stream){const b=await file.arrayBuffer();onProgress(1);return b;}
+  const reader=file.stream().getReader();const chunks=[];let got=0;
+  for(;;){const{done,value}=await reader.read();if(done)break;chunks.push(value);got+=value.length;onProgress(file.size?got/file.size:1);}
+  const out=new Uint8Array(got);let off=0;for(const c of chunks){out.set(c,off);off+=c.length;}
+  return out.buffer;
+}
+function entropyOf(bytes){if(!bytes.length)return 0;const counts=new Uint32Array(256);for(const b of bytes)counts[b]++;let h=0;for(const c of counts){if(c){const p=c/bytes.length;h-=p*Math.log2(p);}}return h;}
+function magicType(bytes,name){
+  const b=bytes,has=(sig,off)=>sig.every((v,i)=>b[(off||0)+i]===v);
+  const ascii=(str,off)=>has([...str].map(c=>c.charCodeAt(0)),off);
+  const K=(ar,en,exts,extra)=>Object.assign({kindAr:ar,kindEn:en,exts},extra||{});
+  if(b.length===0)return K("ملف فارغ","Empty file",null,{empty:true});
+  if(has([0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A]))return K("صورة PNG","PNG image",["png"]);
+  if(has([0xFF,0xD8,0xFF]))return K("صورة JPEG","JPEG image",["jpg","jpeg","jfif","jpe"]);
+  if(ascii("GIF8"))return K("صورة GIF","GIF image",["gif"]);
+  if(ascii("%PDF"))return K("مستند PDF","PDF document",["pdf"]);
+  if(has([0x50,0x4B,0x03,0x04])||has([0x50,0x4B,0x05,0x06])||has([0x50,0x4B,0x07,0x08]))
+    return K("أرشيف ZIP (أو Office/JAR/APK)","ZIP archive (or Office/JAR/APK)",["zip","docx","xlsx","pptx","odt","ods","odp","cbz","xpi","vsix","whl","nupkg","epub","jar","apk"]);
+  if(has([0x1F,0x8B]))return K("أرشيف GZIP","GZIP archive",["gz","gzip","tgz"]);
+  if(has([0x7F,0x45,0x4C,0x46]))return K("تنفيذي ELF (لينكس)","ELF executable (Linux)",["elf","so","bin","o","ko","out",""]);
+  if(ascii("MZ"))return K("تنفيذي PE (ويندوز)","PE executable (Windows)",["exe","dll","sys","scr","ocx","cpl"]);
+  if(ascii("ID3")||has([0xFF,0xFB])||has([0xFF,0xF3])||has([0xFF,0xF2])||has([0xFF,0xFA])||has([0xFF,0xE3])||has([0xFF,0xE2]))
+    return K("صوت MP3","MP3 audio",["mp3"]);
+  if(ascii("ftyp",4)){
+    const brand=String.fromCharCode(...b.slice(8,12)).toLowerCase();
+    if(brand.startsWith("m4a")||brand.startsWith("m4b")||brand.startsWith("m4p"))return K("صوت M4A","M4A audio",["m4a","m4b","m4p"]);
+    if(["heic","heix","hevc","mif1","mif2","heim","heis"].includes(brand))return K("صورة HEIC","HEIC image",["heic","heif"]);
+    if(["avif","avis"].includes(brand))return K("صورة AVIF","AVIF image",["avif"]);
+    return K("فيديو MP4","MP4 video",["mp4","m4v","mov","3gp"]);
+  }
+  if(ascii("RIFF")&&ascii("WEBP",8))return K("صورة WEBP","WEBP image",["webp"]);
+  if(ascii("SQLite format 3"))return K("قاعدة بيانات SQLite","SQLite database",["db","sqlite","sqlite3"]);
+  const sample=b.slice(0,Math.min(b.length,4096));
+  let utf8ok=true;try{new TextDecoder("utf-8",{fatal:true}).decode(sample);}catch(e){
+    /* a truncated multi-byte char at the sample edge is not proof of binary */
+    if(b.length>4096){try{new TextDecoder("utf-8",{fatal:true}).decode(sample.slice(0,Math.max(0,sample.length-3)));}catch(e2){utf8ok=false;}}else utf8ok=false;
+  }
+  let control=0;for(const c of sample){if((c<32&&c!==9&&c!==10&&c!==13)||c===127)control++;}
+  if(utf8ok&&sample.length&&control/sample.length<0.02)
+    return K("نص عادي","Plain text",["txt","md","csv","json","html","htm","css","js","py","log","xml","svg","sh","yaml","yml","toml","ini","c","h","cpp","java","ts","rs","go","srt","conf",""]);
+  return K("ثنائي غير معروف","Unknown binary",null,{unknown:true});
+}
+const kindName=m=>lang==="ar"?m.kindAr:m.kindEn;
+async function addFiles(fileList){
+  const gen=++state.gen;const algoAtStart=algo;
+  for(const file of fileList){
+    if(file.size>MAX_FILE){logEvent(t().tooBig+" "+file.name+" ("+fmtBytes(file.size)+")");continue;}
+    const bar=$("readProgress");bar.style.display="block";const fill=bar.firstElementChild;
+    try{
+      const buf=await readChunked(file,p=>{fill.style.width=Math.round(p*100)+"%";bar.setAttribute("aria-valuenow",String(Math.round(p*100)));});
+      if(gen!==state.gen){bar.style.display="none";logEvent(t().batchStopped+": "+file.name);return;}
+      const t0=performance.now();const hash=await digest(algoAtStart,buf);const ms=Math.max(performance.now()-t0,0.01);
+      if(gen!==state.gen){bar.style.display="none";logEvent(t().batchStopped+": "+file.name);return;}
+      const kept=buf.byteLength<=KEEP_BYTES?new Uint8Array(buf):new Uint8Array(buf.slice(0,1024*1024));
+      const buckets=new Uint32Array(32);for(const x of kept)buckets[x>>3]++;
+      const entry={id:++state.seq,file,name:file.name,size:file.size,type:file.type||"",lastModified:file.lastModified,hash,algorithm:algoAtStart,ms,bytes:kept,truncated:buf.byteLength>KEEP_BYTES,entropy:entropyOf(kept),buckets};
+      state.files.push(entry);state.selectedId=entry.id;state.hexOffset=0;
+      logEvent(t().added+": "+file.name+" ("+fmtBytes(file.size)+") — "+t().hashed+" "+algoAtStart+" "+ms.toFixed(1)+"ms");
+    }catch(e){logEvent(t().errHash+": "+file.name+" — "+e.message);}
+    bar.style.display="none";fill.style.width="0";bar.setAttribute("aria-valuenow","0");
+  }
+  if(gen!==state.gen)return;
+  if(state.files.some(f=>(f.algorithm||algo)!==algo))await recomputeAll();
+  renderAll();
+  if(state.selectedId){if($("verifyTarget").value!==String(state.selectedId))clearVerdict();$("verifyTarget").value=String(state.selectedId);}
+}
+async function recomputeAll(){
+  const gen=++state.gen;const algoAtStart=algo;
+  for(const f of state.files){
+    try{const buf=await f.file.arrayBuffer();if(gen!==state.gen)return;
+      const t0=performance.now();const h=await digest(algoAtStart,buf);
+      if(gen!==state.gen)return;
+      f.hash=h;f.algorithm=algoAtStart;f.ms=Math.max(performance.now()-t0,0.01);
+    }catch(e){logEvent(t().errHash+": "+f.name+" — "+e.message);}
+  }
+  if(gen!==state.gen)return;
+  await hashText();renderAll();
+}
+let textTimer=null;
+async function hashText(){
+  const text=$("textInput").value;const enc=new TextEncoder().encode(text);
+  state.textBytes=enc.length;
+  try{state.textHash=await digest(algo,enc);}
+  catch(e){state.textHash="";renderCryptoNotice();$("textHashOut").textContent=e.message;renderTextMeta();return;}
+  renderText();
+}
+function renderTextMeta(){
+  const text=$("textInput").value;
+  $("textMeta").textContent=t().chars+": "+[...text].length+" • "+t().bytes+": "+state.textBytes+" • "+algo;
+}
+function renderText(){
+  renderTextMeta();
+  if(state.textHash)$("textHashOut").textContent=dispHash(state.textHash);
+}
+function dupGroups(){
+  const map=new Map();
+  for(const f of state.files){const k=f.hash+"|"+f.size;if(!map.has(k))map.set(k,[]);map.get(k).push(f);}
+  return[...map.values()].filter(g=>g.length>1);
+}
+function renderDashboard(){
+  const files=state.files,total=files.reduce((s,f)=>s+f.size,0);
+  const dups=dupGroups(),dupCount=dups.reduce((s,g)=>s+g.length-1,0),wasted=dups.reduce((s,g)=>s+(g.length-1)*g[0].size,0);
+  const totalMs=files.reduce((s,f)=>s+f.ms,0);
+  const speed=totalMs>0&&total>0?(total/1048576)/(totalMs/1000):0;
+  const avgEnt=files.length?files.reduce((s,f)=>s+f.entropy,0)/files.length:0;
+  const kpis=[
+    [t().kFiles,files.length,[...new Set(files.map(f=>f.algorithm||algo))].length>1?t().mixedAlgo:algo],
+    [t().kBytes,fmtBytes(total),total.toLocaleString(locale())+" "+t().bytes],
+    [t().kDup,dupCount,fmtBytes(wasted)+" "+t().wasted],
+    [t().kVerif,state.pass+" / "+state.fail,state.lastVerdict||"—"],
+    [t().kSpeed,files.length&&total>0?speed.toFixed(2):"—","MB/s"],
+    [t().kEntropy,files.length?avgEnt.toFixed(3):"—","bits/byte • "+t().avgEntSub]
+  ];
+  $("kpis").innerHTML=kpis.map(k=>'<div class="kpi"><div class="label">'+esc(k[0])+'</div><div class="value">'+esc(k[1])+'</div><div class="sub">'+esc(k[2])+'</div></div>').join("");
+  const sc=$("sizeChart");
+  if(!files.length)sc.innerHTML='<div class="empty">'+esc(t().noData)+'</div>';
+  else{const max=files.reduce((m,f)=>Math.max(m,f.size),1);
+    sc.innerHTML='<div class="bars">'+files.map(f=>'<div class="bar-col" title="'+esc(f.name)+" — "+fmtBytes(f.size)+'"><div class="bar-wrap"><div class="bar" data-h="'+(f.size?Math.max(4,Math.round(f.size/max*92)):0)+'" style="height:0%"></div></div><span class="bar-value">'+esc(fmtBytes(f.size))+'</span><span>'+esc(f.name)+'</span></div>').join("")+"</div>";
+    const reduced=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const apply=()=>sc.querySelectorAll(".bar").forEach(b=>{b.style.height=b.dataset.h+"%";});
+    if(reduced)apply();else requestAnimationFrame(()=>requestAnimationFrame(apply));}
+  const tc=$("typeChart");
+  if(!files.length)tc.innerHTML='<div class="empty">'+esc(t().noData)+'</div>';
+  else{
+    const cats={};for(const f of files){const ext=extOf(f.name);const cat=["png","jpg","jpeg","gif","webp","svg"].includes(ext)?"image":["mp4","mov","mp3","wav"].includes(ext)?"media":["zip","gz","rar","7z"].includes(ext)?"archive":["txt","md","csv","json","pdf","docx"].includes(ext)?"document":"other";cats[cat]=(cats[cat]||0)+1;}
+    const colors={image:"#22d3ee",media:"#fbbf24",archive:"#a78bfa",document:"#2dd4bf",other:"#94a3b8"};
+    const labels=lang==="ar"?{image:"صور",media:"وسائط",archive:"أرشيف",document:"مستندات",other:"أخرى"}:{image:"Images",media:"Media",archive:"Archives",document:"Documents",other:"Other"};
+    let acc=0;const total2=files.length;const segs=Object.entries(cats).map(([k,v])=>{const a0=acc/total2*360;acc+=v;const a1=acc/total2*360;return colors[k]+" "+a0+"deg "+a1+"deg";}).join(",");
+    tc.innerHTML='<div class="donut-wrap"><div style="width:118px;height:118px;border-radius:50%;background:conic-gradient('+segs+');-webkit-mask:radial-gradient(circle,transparent 52%,#000 53%);mask:radial-gradient(circle,transparent 52%,#000 53%);transition:transform .5s" onmouseover="this.style.transform=\'rotate(24deg) scale(1.05)\'" onmouseout="this.style.transform=\'\'"></div><div class="legend">'+Object.entries(cats).map(([k,v])=>'<span><i style="background:'+colors[k]+'"></i>'+esc(labels[k])+": "+v+" ("+(v/total2*100).toFixed(1)+"%)</span>").join("")+"</div></div>";
+  }
+}
+function renderFiles(){
+  const box=$("fileList");
+  if(!state.files.length){box.innerHTML='<div class="empty">'+esc(t().noFiles)+"</div>";}
+  else box.innerHTML=state.files.map(f=>{
+    const magic=magicType(f.bytes,f.name);const ext=extOf(f.name);
+    const warn=magic.exts&&!magic.exts.includes(ext);
+    const badgeCls=warn?" warnb":(magic.unknown||magic.empty?" neutral":"");
+    const sel=f.id===state.selectedId;
+    return '<div class="file-card'+(sel?" selected":"")+'" data-id="'+f.id+'" tabindex="0" role="button" aria-pressed="'+sel+'" aria-label="'+esc(f.name)+'">'
+    +'<div class="file-head"><span class="file-name">'+esc(f.name)+'</span>'
+    +(sel?'<span class="badge">'+esc(t().selected)+"</span>":"")
+    +'<span class="badge'+badgeCls+'">'+esc(kindName(magic))+"</span>"
+    +'<button class="btn ghost small" data-act="copy" data-id="'+f.id+'">'+esc(t().copy)+'</button>'
+    +'<button class="btn ghost small" data-act="remove" data-id="'+f.id+'">'+esc(t().remove)+"</button></div>"
+    +'<div class="meta"><span>'+esc(t().size)+": "+fmtBytes(f.size)+" ("+f.size.toLocaleString(locale())+" B)</span>"
+    +"<span>"+esc(t().type)+": "+esc(f.type||t().unknownType)+"</span>"
+    +"<span>"+esc(t().modified)+": "+esc(new Date(f.lastModified).toLocaleString(locale()))+"</span>"
+    +"<span>"+esc(t().hashTime)+": "+f.ms.toFixed(1)+" ms</span>"
+    +"<span>"+esc(t().entropy)+": "+f.entropy.toFixed(3)+(f.truncated?' <span title="'+esc(t().sampled)+" "+fmtBytes(f.bytes.length)+'">*</span>':"")+"</span></div>"
+    +'<div class="hash-out mono" dir="ltr">'+esc(f.algorithm||algo)+": "+esc(dispHash(f.hash))+"</div></div>";
+  }).join("");
+  const selectCard=card=>{const prevT=$("verifyTarget").value;state.selectedId=+card.dataset.id;state.hexOffset=0;if(prevT!==String(state.selectedId))clearVerdict();renderAll();$("verifyTarget").value=String(state.selectedId);const nc=box.querySelector('.file-card[data-id="'+state.selectedId+'"]');if(nc)nc.focus({preventScroll:true});};
+  box.querySelectorAll(".file-card").forEach(card=>{
+    card.addEventListener("click",e=>{if(e.target.closest("button"))return;selectCard(card);});
+    card.addEventListener("keydown",e=>{if(e.target.closest("button"))return;if(e.key==="Enter"||e.key===" "){e.preventDefault();selectCard(card);}});
+  });
+  box.querySelectorAll("button[data-act]").forEach(btn=>btn.addEventListener("click",async()=>{
+    const f=state.files.find(x=>x.id===+btn.dataset.id);if(!f)return;
+    if(btn.dataset.act==="copy"){await copyText(dispHash(f.hash),btn,t().copy);}
+    else{state.files=state.files.filter(x=>x.id!==f.id);state.hexOffset=0;
+      if(state.selectedId===f.id)state.selectedId=state.files[0]?state.files[0].id:null;
+      clearVerdict();logEvent(t().removed+": "+f.name);renderAll();}
+  }));
+  const sel=$("verifyTarget");const prev=sel.value;
+  sel.innerHTML='<option value="text">'+esc(t().textTarget)+"</option>"+state.files.map(f=>'<option value="'+f.id+'">'+esc(f.name)+"</option>").join("");
+  sel.value=[...sel.options].some(o=>o.value===prev)?prev:(state.selectedId?String(state.selectedId):"text");
+}
+function renderDups(){
+  const groups=dupGroups();const box=$("dupResult");
+  if(!groups.length){box.innerHTML='<div class="empty">'+esc(t().dupNone)+"</div>";return;}
+  box.innerHTML=groups.map((g,i)=>'<div class="file-card"><strong>'+esc(t().dupGroup)+" "+(i+1)+"</strong> — "+g.length+" "+esc(t().copies)+" • "+fmtBytes(g[0].size)+" • "+esc(t().wasted)+": "+fmtBytes((g.length-1)*g[0].size)+'<div class="meta">'+g.map(f=>"<span>"+esc(f.name)+"</span>").join("")+'</div><div class="hash-out mono" dir="ltr">'+esc(dispHash(g[0].hash))+"</div></div>").join("");
+}
+function renderForensics(){
+  const box=$("forensics");const f=state.files.find(x=>x.id===state.selectedId);
+  if(!f){box.innerHTML='<div class="empty">'+esc(t().selectFileFirst)+"</div>";return;}
+  state.hexOffset=Math.max(0,Math.min(state.hexOffset,Math.max(0,f.bytes.length-1)));
+  if(f.bytes.length)state.hexOffset=Math.floor(state.hexOffset/512)*512;
+  const magic=magicType(f.bytes,f.name);const ext=extOf(f.name);
+  const warn=magic.exts&&!magic.exts.includes(ext);
+  const badgeCls=warn?" warnb":(magic.unknown||magic.empty?" neutral":" good");
+  const verdictLine=magic.empty?t().emptyNote:magic.unknown?t().unknownExt:(warn?t().extMismatch:t().extOk);
+  const page=f.bytes.slice(state.hexOffset,state.hexOffset+512);
+  let dump="";
+  for(let i=0;i<page.length;i+=16){
+    const chunk=page.slice(i,i+16);
+    const hex=[...chunk].map(b=>b.toString(16).padStart(2,"0")).join(" ").padEnd(47);
+    const asc=[...chunk].map(b=>b>=32&&b<127?String.fromCharCode(b):".").join("");
+    dump+=(state.hexOffset+i).toString(16).padStart(8,"0")+"  "+hex+"  |"+asc+"|\n";
+  }
+  if(!page.length)dump="(0 bytes)";
+  box.innerHTML='<div class="grid2"><div>'
+    +"<p><strong>"+esc(f.name)+"</strong></p>"
+    +"<p>"+esc(t().realType)+': <span class="badge'+badgeCls+'">'+esc(kindName(magic))+"</span></p>"
+    +"<p>"+esc(t().declared)+": <span class='mono'>."+esc(ext||"—")+"</span></p>"
+    +"<p>"+esc(verdictLine)+"</p>"
+    +"<p>"+esc(t().entropy)+": <strong>"+f.entropy.toFixed(4)+"</strong> "+esc(t().entropyNote)+"</p>"
+    +'<p class="hint">'+esc(t().sampleOf)+" "+(f.truncated?fmtBytes(f.bytes.length)+" "+esc(t().ofBytes)+" / "+fmtBytes(f.size):esc(t().fullFile)+" ("+fmtBytes(f.size)+")")+"</p>"
+    +"<h3>"+esc(t().histogram)+'</h3>'
+    +(f.bytes.length?'<canvas class="hist" id="histCanvas" width="640" height="130" title="'+esc(t().histCounts)+'"></canvas><div class="hist-axis"><span>0</span><span>255</span></div>'
+                    :'<div class="empty">'+esc(t().histEmpty)+"</div>")
+    +"</div><div><h3>"+esc(t().hexDump)+"</h3>"
+    +'<div class="hexdump">'+esc(dump)+"</div>"
+    +'<div class="row"><button class="btn ghost small" id="hexPrev" '+(state.hexOffset===0?"disabled":"")+">"+esc(t().prev)+'</button>'
+    +"<span>"+esc(t().offset)+": "+state.hexOffset.toLocaleString(locale())+" / "+f.bytes.length.toLocaleString(locale())+"</span>"
+    +'<button class="btn ghost small" id="hexNext" '+(state.hexOffset+512>=f.bytes.length?"disabled":"")+">"+esc(t().next)+"</button></div>"
+    +"</div></div>";
+  const cv=$("histCanvas");if(cv){
+    const ctx=cv.getContext("2d");
+    if(!f.buckets){f.buckets=new Uint32Array(32);for(const b of f.bytes)f.buckets[b>>3]++;}
+    const buckets=f.buckets;let max=1;for(const v of buckets)if(v>max)max=v;
+    ctx.clearRect(0,0,640,130);
+    buckets.forEach((v,i)=>{const h=v/max*112;const grad=ctx.createLinearGradient(0,130-h,0,130);grad.addColorStop(0,"#22d3ee");grad.addColorStop(1,"#0d9488");ctx.fillStyle=grad;ctx.fillRect(i*20+2,130-h,15,h);});
+  }
+  const prev=$("hexPrev"),next=$("hexNext");
+  if(prev)prev.onclick=()=>{state.hexOffset=Math.max(0,state.hexOffset-512);renderForensics();};
+  if(next)next.onclick=()=>{state.hexOffset+=512;renderForensics();};
+}
+async function renderAvalanche(){
+  const a=$("avalA").value,b=$("avalB").value;
+  const enc=new TextEncoder();let ha,hb;
+  try{ha=await digest("SHA-256",enc.encode(a));hb=await digest("SHA-256",enc.encode(b));}
+  catch(e){$("avalResult").innerHTML='<div class="verdict invalid" style="display:block">'+esc(e.message)+"</div>";renderCryptoNotice();return;}
+  const ba=ha.match(/../g).map(x=>parseInt(x,16)),bb=hb.match(/../g).map(x=>parseInt(x,16));
+  let diff=0;const cells=[];
+  for(let i=0;i<32;i++){const x=ba[i]^bb[i];for(let bit=7;bit>=0;bit--){const d=(x>>bit)&1;diff+=d;cells.push('<div class="bit'+(d?" diff":"")+'"></div>');}}
+  $("avalResult").innerHTML='<div class="hash-out mono" dir="ltr">A: '+esc(dispHash(ha))+"</div>"
+    +'<div class="hash-out mono" dir="ltr">B: '+esc(dispHash(hb))+"</div>"
+    +"<p><strong>"+diff+" / 256 ("+(diff/256*100).toFixed(1)+"%)</strong> "+esc(t().bitsDiff)+(a===b?" — "+esc(t().identical):"")+"</p>"
+    +'<div class="bitgrid">'+cells.join("")+"</div>"
+    +'<div class="aval-legend"><span><i style="background:var(--amber)"></i>'+esc(t().avalLegendDiff)+'</span><span><i style="background:rgba(52,211,153,.55)"></i>'+esc(t().avalLegendSame)+"</span></div>";
+}
+function renderAll(){renderDashboard();renderFiles();renderDups();renderForensics();renderText();}
+
+const ALGO_BY_LEN={40:"SHA-1",64:"SHA-256",96:"SHA-384",128:"SHA-512"};
+function cleanHash(s){return s.replace(/\s+/g,"").toLowerCase();}
+$("expectedHash").addEventListener("input",()=>{clearVerdict();updateDetect();});
+$("verifyTarget").addEventListener("change",clearVerdict);
+let verifying=false;
+$("verifyBtn").addEventListener("click",async()=>{
+  if(verifying)return;
+  const expected=cleanHash($("expectedHash").value);
+  const detected=ALGO_BY_LEN[expected.length];
+  if(!detected||!/^[0-9a-f]+$/.test(expected)){
+    state.verdictState={kind:"invalid",msgKey:"invalidHash"};renderVerdict();
+    logEvent(t().invalidVerifyLog);return;
+  }
+  verifying=true;$("verifyBtn").disabled=true;
+  try{
+    const target=$("verifyTarget").value;const snapText=$("textInput").value;let actual="";
+    if(target==="text"){
+      actual=await digest(detected,new TextEncoder().encode(snapText));
+    }else{
+      const f=state.files.find(x=>x.id===+target);
+      if(!f){state.verdictState={kind:"invalid",msgKey:"noTarget"};renderVerdict();return;}
+      actual=detected===(f.algorithm||algo)?f.hash:await digest(detected,await f.file.arrayBuffer());
+    }
+    if(cleanHash($("expectedHash").value)!==expected||$("verifyTarget").value!==target||(target==="text"&&$("textInput").value!==snapText)||(target!=="text"&&!state.files.some(x=>x.id===+target)))return;
+    const ok=actual===expected;
+    if(ok)state.pass++;else state.fail++;
+    state.lastVerdict=(ok?"✓ ":"✗ ")+detected;
+    state.verdictState={kind:"verdict",ok,detected};renderVerdict();
+    logEvent((ok?t().verifiedOk:t().verifiedBad)+" — "+detected);
+    renderDashboard();
+  }catch(e){state.verdictState={kind:"invalid",msgKey:"errHash",detail:e.message};renderVerdict();}
+  finally{verifying=false;$("verifyBtn").disabled=false;}
+});
+function manifestData(){
+  const algos=[...new Set(state.files.map(f=>f.algorithm||algo))];
+  return{generatedAt:new Date().toISOString(),by:"Programmer Mortada / المبرمج مرتضى",
+    algorithm:algos.length===1?algos[0]:"mixed",
+    files:state.files.map(f=>{const a=f.algorithm||algo;const o={name:f.name,size:f.size,algorithm:a,hash:f.hash};
+      o[a.toLowerCase().replace("-","")]=f.hash;return o;})};
+}
+$("exportJson").addEventListener("click",()=>{
+  if(!state.files.length){state.manifestResult={empty:true};renderManifestResult();return;}
+  download("manifest.json",JSON.stringify(manifestData(),null,2),"application/json");
+  logEvent(t().manifestOut+" JSON ("+state.files.length+")");
+});
+$("exportTxt").addEventListener("click",()=>{
+  if(!state.files.length){state.manifestResult={empty:true};renderManifestResult();return;}
+  const lines=state.files.map(f=>dispHash(f.hash)+"  "+f.name.replace(/[\r\n]+/g,"_")).join("\n")+"\n";
+  const algos=[...new Set(state.files.map(f=>f.algorithm||algo))];
+  download((algos.length===1?algos[0].toLowerCase().replace("-",""):"hash")+"sums.txt",lines,"text/plain");
+  logEvent(t().manifestOut+" TXT ("+state.files.length+")");
+});
+$("importManifestBtn").addEventListener("click",()=>$("manifestInput").click());
+$("manifestInput").addEventListener("change",async e=>{
+  const file=e.target.files[0];e.target.value="";if(!file)return;
+  if(file.size>5*1024*1024){state.manifestResult={tooBig:true};renderManifestResult();logEvent(t().manifestTooBig);return;}
+  await verifyManifestText(await file.text());
+});
+function renderManifestResult(){
+  const box=$("manifestResult"),r=state.manifestResult;
+  if(!r){box.innerHTML="";return;}
+  if(r.tooBig){box.innerHTML='<div class="verdict invalid" style="display:block">'+esc(t().manifestTooBig)+"</div>";return;}
+  if(r.bad){box.innerHTML='<div class="verdict invalid" style="display:block">'+esc(t().manifestBad)+"</div>";return;}
+  if(r.empty){box.innerHTML='<div class="empty">'+esc(t().manifestEmpty)+"</div>";return;}
+  const label={matched:t().matched,mismatched:t().mismatched,missing:t().missing,extra:t().extra,invalid:t().invalidEntry};
+  const cls={matched:"good",mismatched:"bad",missing:"warnb",extra:"warnb",invalid:"warnb"};
+  box.innerHTML="<p><strong>"+esc(t().manifestSummary)+":</strong> "
+    +'<span class="badge good">'+r.matched+" "+esc(t().matched)+"</span> "
+    +'<span class="badge bad">'+r.mismatched+" "+esc(t().mismatched)+"</span> "
+    +'<span class="badge warnb">'+r.missing+" "+esc(t().missing)+"</span> "
+    +'<span class="badge warnb">'+r.extra+" "+esc(t().extra)+"</span> "
+    +'<span class="badge warnb">'+r.invalid+" "+esc(t().invalidEntry)+"</span></p>"
+    +'<div class="table-wrap"><table><tr><th>'+esc(t().fileCol)+"</th><th>"+esc(t().statusCol)+"</th></tr>"
+    +r.rows.map(row=>"<tr><td>"+esc(row.name)+'</td><td><span class="badge '+cls[row.status]+'">'+esc(label[row.status])+"</span></td></tr>").join("")+"</table></div>";
+}
+async function verifyManifestText(text){
+  const entries=[];let invalid=0;const invalidRows=[];
+  const addInvalid=name=>{invalid++;invalidRows.push({name:String(name||"—").slice(0,120),status:"invalid"});};
+  const validHash=(h,algorithm)=>{
+    if(!/^[0-9a-f]+$/.test(h)||![40,64,96,128].includes(h.length))return false;
+    return !algorithm||ALGO_BY_LEN[h.length]===algorithm;
+  };
+  try{
+    const trimmed=text.trim();
+    if(trimmed.startsWith("{")||trimmed.startsWith("[")){
+      const data=JSON.parse(trimmed);
+      let arr,topAlgo=null;
+      if(Array.isArray(data))arr=data;
+      else if(data&&typeof data==="object"){
+        topAlgo=normalizeAlgo(data.algorithm);
+        if(data.algorithm&&!topAlgo&&String(data.algorithm).toLowerCase()!=="mixed")addInvalid("algorithm: "+data.algorithm);
+        arr=data.files!==undefined?data.files:(data.entries!==undefined?data.entries:[]);
+        if(!Array.isArray(arr)){arr=[];addInvalid("files");}
+      }else arr=[];
+      for(const x of arr){
+        if(!x||typeof x!=="object"||Array.isArray(x)){addInvalid("—");continue;}
+        const name=x.name||x.file||x.filename;
+        let algorithm=null;
+        if(x.algorithm){algorithm=normalizeAlgo(x.algorithm);if(!algorithm){addInvalid(name||"—");continue;}}
+        const fieldAlgo={sha1:"SHA-1",sha256:"SHA-256",sha384:"SHA-384",sha512:"SHA-512"};
+        let raw="";
+        if(x.hash)raw=x.hash;
+        else if(algorithm){const k=Object.keys(fieldAlgo).find(k=>fieldAlgo[k]===algorithm);raw=(k&&x[k])||x.sha256||x.sha512||x.sha384||x.sha1||"";}
+        else{const k=["sha256","sha512","sha384","sha1"].find(k=>x[k]);raw=k?x[k]:"";if(k)algorithm=fieldAlgo[k];}
+        const hash=cleanHash(String(raw));
+        if(!algorithm)algorithm=topAlgo||ALGO_BY_LEN[hash.length]||null;
+        if(!name||!validHash(hash,algorithm)){addInvalid(name||"—");continue;}
+        entries.push({name:String(name),hash,algorithm:algorithm||ALGO_BY_LEN[hash.length]});
+      }
+    }else{
+      for(const line of text.split(/\r?\n/)){
+        if(!line.trim())continue;
+        let m=line.match(/^([0-9a-fA-F]{40}|[0-9a-fA-F]{64}|[0-9a-fA-F]{96}|[0-9a-fA-F]{128})  (.*)$/);
+        if(m&&m[2]!==""){entries.push({name:m[2],hash:cleanHash(m[1]),algorithm:ALGO_BY_LEN[m[1].length]});continue;}
+        m=line.match(/^([0-9a-fA-F]{40}|[0-9a-fA-F]{64}|[0-9a-fA-F]{96}|[0-9a-fA-F]{128}) \*(.+)$/);
+        if(m){entries.push({name:m[2],hash:cleanHash(m[1]),algorithm:ALGO_BY_LEN[m[1].length]});continue;}
+        m=line.match(/^([0-9a-fA-F]{40}|[0-9a-fA-F]{64}|[0-9a-fA-F]{96}|[0-9a-fA-F]{128})\s+(.+)$/);
+        if(m){entries.push({name:m[2].trim(),hash:cleanHash(m[1]),algorithm:ALGO_BY_LEN[m[1].length]});continue;}
+        addInvalid(line.trim());
+      }
+    }
+  }catch(err){state.manifestResult={bad:true};renderManifestResult();logEvent(t().manifestUnparseable);return;}
+  if(!entries.length&&!invalid){
+    state.manifestResult={bad:true};renderManifestResult();
+    logEvent(t().manifestUnparseable);return;
+  }
+  const rows=[];let matched=0,mismatched=0,missing=0;
+  const used=new Set();
+  for(const entry of entries){
+    const cands=state.files.filter(x=>baseName(x.name)===baseName(entry.name)&&!used.has(x.id));
+    if(!cands.length){missing++;rows.push({name:entry.name,status:"missing"});continue;}
+    let chosen=null,chosenActual="";
+    for(const f of cands){
+      let actual;
+      try{actual=entry.algorithm===(f.algorithm||algo)?f.hash:await digest(entry.algorithm,await f.file.arrayBuffer());}
+      catch(e){actual="";}
+      if(!chosen){chosen=f;chosenActual=actual;}
+      if(actual===entry.hash){chosen=f;chosenActual=actual;break;}
+    }
+    used.add(chosen.id);
+    if(chosenActual===entry.hash){matched++;rows.push({name:entry.name,status:"matched"});}
+    else{mismatched++;rows.push({name:entry.name,status:"mismatched"});}
+  }
+  const extraFiles=state.files.filter(f=>!used.has(f.id));
+  for(const f of extraFiles)rows.push({name:f.name,status:"extra"});
+  rows.push(...invalidRows);
+  state.pass+=matched;state.fail+=mismatched;
+  state.lastVerdict=(mismatched?"✗ ":"✓ ")+"manifest "+matched+"/"+(matched+mismatched+missing);
+  state.manifestResult={rows,matched,mismatched,missing,extra:extraFiles.length,invalid};
+  renderManifestResult();
+  logEvent(t().manifestIn+": "+matched+"✓ "+mismatched+"✗ "+missing+"? "+extraFiles.length+"+ "+invalid+"!");
+  renderDashboard();
+}
+const SAMPLE_TXT="File Integrity & Hash Studio — sample file\nGenerated in your browser by Programmer Mortada / المبرمج مرتضى\nChange one character and hash it again to see the avalanche effect.\n";
+const SAMPLE_CSV="id,name,value\n1,alpha,10\n2,beta,20\n3,gamma,30\n";
+$("dlSampleTxt").addEventListener("click",()=>{download("sample.txt",SAMPLE_TXT,"text/plain");logEvent("sample.txt ↓");});
+$("dlSampleCsv").addEventListener("click",()=>{download("sample.csv",SAMPLE_CSV,"text/csv");logEvent("sample.csv ↓");});
+$("addSamples").addEventListener("click",async()=>{
+  const now=Date.now();
+  await addFiles([new File([SAMPLE_TXT],"sample.txt",{type:"text/plain",lastModified:now}),
+                  new File([SAMPLE_CSV],"sample.csv",{type:"text/csv",lastModified:now})]);
+  logEvent(t().sampleAdded);
+});
+$("loadSampleManifest").addEventListener("click",async()=>{
+  try{
+    const enc=new TextEncoder();
+    const h1=await digest("SHA-256",enc.encode(SAMPLE_TXT));
+    const h2=await digest("SHA-256",enc.encode(SAMPLE_CSV));
+    await verifyManifestText(h1+"  sample.txt\n"+h2+"  sample.csv\n");
+    $("manifestResult").scrollIntoView({behavior:(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)?"auto":"smooth",block:"nearest"});
+  }catch(e){state.manifestResult={bad:true};renderManifestResult();renderCryptoNotice();logEvent(t().errHash+": "+e.message);}
+});
+const dz=$("dropzone");
+dz.addEventListener("click",()=>$("fileInput").click());
+dz.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("fileInput").click();}});
+$("fileInput").addEventListener("change",e=>{addFiles([...e.target.files]);e.target.value="";});
+["dragenter","dragover"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add("drag");}));
+["dragleave","drop"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove("drag");}));
+dz.addEventListener("drop",e=>addFiles([...e.dataTransfer.files]));
+["dragover","drop"].forEach(ev=>window.addEventListener(ev,e=>e.preventDefault()));
+$("clearFiles").addEventListener("click",()=>{state.gen++;state.files=[];state.selectedId=null;state.hexOffset=0;clearVerdict();state.lastVerdict="";state.manifestResult=null;renderManifestResult();$("detectInfo").textContent="";$("expectedHash").value="";logEvent(t().cleared);renderAll();});
+$("textInput").addEventListener("input",()=>{clearVerdict();clearTimeout(textTimer);textTimer=setTimeout(hashText,180);});
+$("copyTextHash").addEventListener("click",async e=>{if(!state.textHash)return;await copyText(dispHash(state.textHash),e.target,t().copyHash);});
+$("algoSelect").addEventListener("change",async e=>{
+  algo=e.target.value;updateSha1Warn();logEvent(t().algoChanged+" "+algo);await recomputeAll();
+});
+$("caseToggle").addEventListener("click",()=>{
+  upperHex=!upperHex;$("caseToggle").setAttribute("aria-pressed",String(upperHex));
+  $("caseToggle").textContent=upperHex?t().upper:t().lower;logEvent(t().caseChanged+": "+(upperHex?t().upper:t().lower));renderAll();renderAvalanche();
+});
+let avalTimer=null;
+["avalA","avalB"].forEach(id=>$(id).addEventListener("input",()=>{clearTimeout(avalTimer);avalTimer=setTimeout(renderAvalanche,150);}));
+function applyLang(){
+  document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+  document.querySelectorAll("[data-i18n]").forEach(el=>{const k=el.dataset.i18n;if(t()[k])el.textContent=t()[k];});
+  $("langToggle").textContent=lang==="ar"?"English":"العربية";
+  $("caseToggle").textContent=upperHex?t().upper:t().lower;
+  $("dlSampleTxt").textContent=t().dlTxt;$("dlSampleCsv").textContent=t().dlCsv;
+  $("textInput").placeholder=lang==="ar"?"اكتب أو الصق نصاً هنا…":"Type or paste text here…";
+  $("expectedHash").placeholder=lang==="ar"?"الصق البصمة هنا…":"Paste the expected hash…";
+  $("askInput").placeholder=t().askPh;
+  $("sabounaBtn").setAttribute("aria-label",t().openAssistant);
+  $("assistant").setAttribute("aria-label",t().assistantName);
+  $("assistantClose").setAttribute("aria-label",t().closeAssistant);
+  $("askInput").setAttribute("aria-label",t().askLabel);
+  $("dropzone").setAttribute("aria-label",t().dropLabel);
+  $("readProgress").setAttribute("aria-label",t().progressLabel);
+  renderCryptoNotice();updateSha1Warn();updateDetect();renderVerdict();renderManifestResult();
+  renderChips();if(helloMsg)helloMsg.textContent=t().hello;renderAll();renderAvalanche();
+}
+$("langToggle").addEventListener("click",()=>{lang=lang==="ar"?"en":"ar";applyLang();logEvent(t().langChanged+": "+lang);});
+/* ===== Sabouna AI assistant ===== */
+const pupils=document.querySelectorAll(".pupil");
+let pupilRaf=0,lastPointer=null;
+function movePupils(){
+  pupilRaf=0;if(!lastPointer)return;
+  const btn=$("sabounaBtn").getBoundingClientRect();
+  const cx=btn.left+btn.width/2,cy=btn.top+btn.height/2;
+  const ang=Math.atan2(lastPointer.y-cy,lastPointer.x-cx);
+  pupils.forEach(p=>p.style.transform="translate("+(Math.cos(ang)*2.6)+"px,"+(Math.sin(ang)*2.6)+"px)");
+}
+["pointermove","pointerdown"].forEach(ev=>document.addEventListener(ev,e=>{
+  lastPointer={x:e.clientX,y:e.clientY};
+  if(!pupilRaf)pupilRaf=requestAnimationFrame(movePupils);
+},{passive:true}));
+function setAssistant(open){$("assistant").classList.toggle("open",open);$("sabounaBtn").setAttribute("aria-expanded",String(open));}
+$("sabounaBtn").addEventListener("click",()=>setAssistant(!$("assistant").classList.contains("open")));
+$("assistantClose").addEventListener("click",()=>setAssistant(false));
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("assistant").classList.contains("open"))setAssistant(false);});
+const chatHistory=[];let helloMsg=null;
+function addMsg(text,who){
+  const div=document.createElement("div");div.className="msg "+who;div.textContent=text;
+  $("chat").append(div);$("chat").scrollTop=$("chat").scrollHeight;return div;
+}
+function renderChips(){
+  $("chips").innerHTML="";
+  t().chips.forEach(c=>{
+    const b=document.createElement("button");b.className="chip";b.type="button";b.textContent=c;
+    b.onclick=()=>ask(c);$("chips").append(b);
+  });
+}
+function localAnswer(q){
+  const s=q.toLowerCase();const ar=lang==="ar";
+  const has=(...words)=>words.some(w=>s.includes(w));
+  if(has("أمان","خصوصية","يرفع","تُرفع","ترفع","رفع","upload","privacy","آمن","safe"))
+    return ar?"ملفاتك ونصوصك المحسوبة لا تُرفع أبداً — الحساب على جهازك عبر WebCrypto. فقط أسئلتك العامة لصابونة تُرسل إلى خدمة صابونة للإجابة، دون أي بيانات ملفات."
+             :"Your files and hashed text are never uploaded — computation happens on your device via WebCrypto. Only your general questions to Sabouna are sent to the Sabouna service, with no file data.";
+  if(has("انهيار","avalanche"))
+    return ar?"قسم الانهيار يريك أن تغيير حرف واحد يغيّر نحو نصف بتات بصمة SHA-256 — النسبة والشبكة محسوبتان من البصمتين الحقيقيتين للنصين (الكهرماني = بت مختلف، الأخضر = متماثل)."
+             :"The avalanche section shows that changing one character flips about half the SHA-256 bits — the percentage and grid are computed from the two real digests (amber = differing bit, green = same).";
+  if(has("تحقق","verify","أتأكد","تطابق"))
+    return ar?"للتحقق: أضف الملف، ثم الصق البصمة المتوقعة في قسم «التحقق» واختر الهدف واضغط «تحقق الآن». تُكتشف الخوارزمية تلقائياً من طول البصمة (40=SHA-1، 64=SHA-256، 96=SHA-384، 128=SHA-512)، وتظهر نتيجة تطابق/عدم تطابق واضحة."
+             :"To verify: add the file, paste the expected hash in the Verify section, choose the target and press Verify. The algorithm is auto-detected from length (40=SHA-1, 64=SHA-256, 96=SHA-384, 128=SHA-512) and you get a clear MATCH/MISMATCH verdict.";
+  if(has("إنتروبيا","انتروبيا","entropy")){
+    const avg=state.files.length?state.files.reduce((a,f)=>a+f.entropy,0)/state.files.length:null;
+    const live=avg===null?(ar?" لا ملفات بعد لحساب متوسط حالي.":" No files yet for a current average.")
+                          :(ar?" متوسط إنتروبيا ملفاتك الحالية "+avg.toFixed(3)+" بت/بايت.":" Your current files' average entropy is "+avg.toFixed(3)+" bits/byte.");
+    return (ar?"إنتروبيا شانون تقيس عشوائية بايتات الملف (0–8 بت/بايت). قرب 8 يعني ملفاً مضغوطاً أو مشفراً، والقيم المنخفضة تعني نصاً أو بيانات متكررة. تُحسب هنا من البايتات الفعلية."
+              :"Shannon entropy measures byte randomness (0–8 bits/byte). Near 8 means compressed or encrypted data; low values mean text or repetitive data. Here it is computed from actual bytes.")+live;
+  }
+  if(has("مانيفست","manifest"))
+    return ar?"المانيفست قائمة بصمات: صدّره JSON أو TXT بعد إضافة ملفاتك، وشاركه. لاحقاً استورده هنا للتحقق من ملفاتك الحالية ضده — سترى مطابق/مختلف/مفقود/إضافي/غير صالح لكل ملف."
+             :"A manifest is a hash list: export it as JSON or TXT after adding files and share it. Later import it here to verify current files against it — matched/mismatched/missing/extra/invalid per file.";
+  if(has("لوحة","dashboard","مؤشر"))
+    return ar?"لوحة التحكم في الأعلى تعرض مؤشرات حقيقية من جلستك: عدد الملفات، إجمالي البايتات، التكرارات والمهدر، نتائج التحقق، سرعة الهاش المقاسة، ومتوسط الإنتروبيا، مع رسوم من بياناتك الفعلية."
+             :"The dashboard at the top shows real indicators from your session: file count, total bytes, duplicates and waste, verification results, measured hash speed, average entropy, plus charts from your actual data.";
+  if(has("ناجح","فاشل","pass","fail","نتائج التحقق","كم تحقق"))
+    return ar?("نتائج التحقق في هذه الجلسة: "+state.pass+" ناجح / "+state.fail+" فاشل"+(state.lastVerdict?"، وآخر نتيجة: "+state.lastVerdict:"")+".")
+             :("Verification results this session: "+state.pass+" passed / "+state.fail+" failed"+(state.lastVerdict?", last result: "+state.lastVerdict:"")+".");
+  if(has("خوارزمية","algorithm","أي خوارزمية","which algorithm"))
+    return ar?("الخوارزمية الحالية المحددة: "+algo+(algo==="SHA-1"?" — تنبيه: SHA-1 قديمة مكسورة التصادم، فضّل SHA-256 أو أعلى.":"."))
+             :("The currently selected algorithm is "+algo+(algo==="SHA-1"?" — note: SHA-1 is legacy and collision-broken; prefer SHA-256 or higher.":"."));
+  if(has("كم ملف","عدد الملفات","how many file","files do i"))
+    return ar?("عندك حالياً "+state.files.length+" ملف محسوب، إجمالي "+fmtBytes(state.files.reduce((a,f)=>a+f.size,0))+"، والتكرارات: "+dupGroups().reduce((a,g)=>a+g.length-1,0)+".")
+             :("You currently have "+state.files.length+" hashed file(s), "+fmtBytes(state.files.reduce((a,f)=>a+f.size,0))+" total, duplicates: "+dupGroups().reduce((a,g)=>a+g.length-1,0)+".");
+  if(has("مكرر","duplicate","تكرار"))
+    {const g=dupGroups();return ar?(g.length?"وجدت "+g.length+" مجموعة مكررة تهدر "+fmtBytes(g.reduce((a,x)=>a+(x.length-1)*x[0].size,0))+".":"لا تكرارات حتى الآن — كل البصمات فريدة.")
+                                   :(g.length?"Found "+g.length+" duplicate group(s) wasting "+fmtBytes(g.reduce((a,x)=>a+(x.length-1)*x[0].size,0))+".":"No duplicates so far — every hash is unique.");}
+  if(has("ما هذا","شنو هذا","what is this","what does this","المشروع","هذا الاستوديو","this project","this studio"))
+    return ar?"هذا استوديو سلامة الملفات وبصمات الهاش من المبرمج مرتضى: يحسب بصمات SHA-1/256/384/512 لأي ملف أو نص محلياً في متصفحك دون رفع ملفاتك، يتحقق من البصمات المتوقعة، يكشف المكررات، ويفحص نوع الملف الحقيقي وإنتروبياه. جرّب إضافة العيّنات المولّدة للبدء."
+             :"This is the File Integrity & Hash Studio by Programmer Mortada: it computes SHA-1/256/384/512 for any file or text locally in your browser without uploading your files, verifies expected hashes, finds duplicates, and inspects real file type and entropy. Try adding the generated samples to start.";
+  return null;
+}
+let asking=false;
+async function ask(question){
+  const q=(question||$("askInput").value).trim();if(!q||asking)return;
+  $("askInput").value="";addMsg(q,"user");
+  const local=localAnswer(q);
+  if(local){addMsg(local,"bot");return;}
+  asking=true;$("askBtn").disabled=true;
+  const thinking=addMsg(t().thinking+"…","bot");thinking.classList.add("thinking");
+  const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),20000);
+  try{
+    const res=await fetch("https://sabouna-ai-production.up.railway.app/api/assistant/chat",{
+      method:"POST",headers:{"Content-Type":"application/json"},signal:ctrl.signal,
+      body:JSON.stringify({message:q,project:"file-integrity-hash-studio",lang:lang,history:chatHistory.slice(-10)})
+    });
+    const data=await res.json().catch(()=>({}));
+    thinking.remove();
+    if(res.ok&&data.reply){addMsg(data.reply,"bot");chatHistory.push({role:"user",content:q},{role:"assistant",content:data.reply});}
+    else addMsg(data.error||t().unavailable,"bot");
+  }catch(e){thinking.remove();addMsg(t().unavailable,"bot");}
+  finally{clearTimeout(timer);asking=false;$("askBtn").disabled=false;}
+}
+$("askBtn").addEventListener("click",()=>ask());
+$("askInput").addEventListener("keydown",e=>{if(e.key==="Enter")ask();});
+/* ===== init ===== */
+(async function init(){
+  renderCryptoNotice();
+  $("avalA").value="Mortada";$("avalB").value="mortada";
+  applyLang();
+  helloMsg=addMsg(t().hello,"bot");
+  await hashText();
+  logEvent(lang==="ar"?"بدأ الاستوديو — ملفاتك لا تُرفع أبداً.":"Studio started — your files are never uploaded.");
+})();
+</script>
+</body>
+</html>
