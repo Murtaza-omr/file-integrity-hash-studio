@@ -1,6 +1,6 @@
 # استوديو سلامة الملفات وبصمات الهاش | File Integrity & Hash Studio
 
-**المبرمج مرتضى / Programmer Mortada**
+**المطور مرتضى / Developer Mortada**
 
 - 🌐 المعاينة / Preview: https://murtaza-omr.github.io/file-integrity-hash-studio/
 - 📦 المستودع / Repository: https://github.com/Murtaza-omr/file-integrity-hash-studio
@@ -41,7 +41,7 @@
 - هاتف: [+17633422732](tel:+17633422732)
 - هاتف: [+447576061496](tel:+447576061496)
 
-**المبرمج مرتضى / Programmer Mortada**
+**المطور مرتضى / Developer Mortada**
 
 ---
 
@@ -79,4 +79,4 @@ Your files and hashed text are never uploaded; only general Sabouna questions ar
 - Phone: [+17633422732](tel:+17633422732)
 - Phone: [+447576061496](tel:+447576061496)
 
-**المبرمج مرتضى / Programmer Mortada**
+**المطور مرتضى / Developer Mortada**
